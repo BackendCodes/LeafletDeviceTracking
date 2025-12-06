@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+      integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <style>
+      #map {
+        height: 50vh;
+        width: 100vw;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div>
+      <ul id="messages"></ul>
+    </div>
+
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet-src.min.js"
+      integrity="sha512-3/WyQrhTdqSVmSifQS62akgtNBhZha2lS44TnoN9Jk3J01FvsKK4suVmz6t5FtccGb5iJw58GoFhBjPE5EPc8Q=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+
+      const mapdiv = document.getElementById("map");
+      var map = L.map("map").setView([51.505, -0.09], 20);
+      const markers = {};
+      var marker = L.marker([51.5, -0.09]).addTo(map);
+
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      if (navigator.geolocation) {
+        navigator.geolocation.watchPosition(
+          (position) => {
+            console.log("Accuracy:", position.coords.accuracy);
+
+            const lat = position.coords.latitude;
+            const long = position.coords.longitude;
+
+            socket.emit("locations", lat, long);
+          },
+          (error) => {
+            console.error(error);
+          },
+          {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 2000,
+          }
+        );
+      }
+
+
+      socket.on('updatelocation',(id,lat,long)=>{
+          map.setView([lat,long],20)
+          if(markers[id]){
+            markers[id].setLatLng([lat,long])
+          }else {
+            markers[id] = L.marker([lat,long]).addTo(map)
+          }
+      })
+
+       socket.on('user-disconnected',(id)=>{
+          map.setView([lat,long],20)
+          if(markers[id]){
+            map.removeLayer(markers[id])
+            delete markers[id]
+          }
+      })
+
+      
+
+    </script>
+  </body>
+</html>
